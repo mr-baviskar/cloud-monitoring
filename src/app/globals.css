@@ -1,0 +1,365 @@
+@import "tailwindcss";
+
+/* Class-based dark mode, toggled on <html>. Dark is the default for Sentinel. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: oklch(0.985 0.003 255);
+  --foreground: oklch(0.2 0.02 265);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.965 0.005 255);
+  --elevated: oklch(1 0 0);
+  --muted: oklch(0.955 0.006 255);
+  --muted-foreground: oklch(0.53 0.02 265);
+  --border: oklch(0.9 0.008 260);
+  --border-strong: oklch(0.84 0.01 260);
+  --primary: oklch(0.6 0.16 258);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.62 0.13 195);
+  --accent-foreground: oklch(0.15 0.02 250);
+  --signal: oklch(0.58 0.15 150);
+  --success: oklch(0.62 0.16 155);
+  --warning: oklch(0.72 0.15 75);
+  --danger: oklch(0.58 0.2 25);
+  --info: oklch(0.6 0.14 240);
+  --ring: oklch(0.62 0.16 258);
+  --grid: oklch(0.9 0.01 260);
+  --glow: oklch(0.6 0.16 258 / 0.35);
+}
+
+.dark {
+  --background: oklch(0.155 0.014 265);
+  --foreground: oklch(0.95 0.008 265);
+  --surface: oklch(0.196 0.016 265);
+  --surface-2: oklch(0.225 0.018 265);
+  --elevated: oklch(0.24 0.02 265);
+  --muted: oklch(0.26 0.02 265);
+  --muted-foreground: oklch(0.7 0.02 265);
+  --border: oklch(0.29 0.02 265);
+  --border-strong: oklch(0.36 0.025 265);
+  --primary: oklch(0.7 0.16 262);
+  --primary-foreground: oklch(0.14 0.02 265);
+  --accent: oklch(0.78 0.14 195);
+  --accent-foreground: oklch(0.14 0.02 250);
+  --signal: oklch(0.78 0.18 150);
+  --success: oklch(0.74 0.17 155);
+  --warning: oklch(0.82 0.15 82);
+  --danger: oklch(0.68 0.2 25);
+  --info: oklch(0.72 0.14 240);
+  --ring: oklch(0.7 0.15 262);
+  --grid: oklch(0.3 0.02 265);
+  --glow: oklch(0.7 0.16 262 / 0.4);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-elevated: var(--elevated);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-signal: var(--signal);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-ring: var(--ring);
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Fira Code", Menlo, Consolas,
+    monospace;
+
+  --radius-lg: 0.7rem;
+  --radius-xl: 0.9rem;
+  --radius-2xl: 1.15rem;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    height: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100%;
+    margin: 0;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--glow);
+  }
+
+  /* Scrollbars are hidden site-wide; content still scrolls normally. */
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* ---- Decorative surfaces ---- */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.bg-aurora {
+  background:
+    radial-gradient(60% 55% at 15% 0%, oklch(0.7 0.16 262 / 0.22), transparent 70%),
+    radial-gradient(55% 50% at 100% 10%, oklch(0.78 0.14 195 / 0.16), transparent 70%);
+}
+
+.text-glow {
+  text-shadow: 0 0 18px var(--glow);
+}
+
+.glass {
+  background: color-mix(in oklab, var(--surface) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* ---- Animations ---- */
+@keyframes sentinel-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+.animate-pulse-dot {
+  animation: sentinel-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes sentinel-ring {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+.animate-ring {
+  animation: sentinel-ring 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes sentinel-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-rise {
+  animation: sentinel-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sentinel-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-scale {
+  animation: sentinel-scale 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sentinel-shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+.animate-shimmer {
+  background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+  background-size: 200% 100%;
+  animation: sentinel-shimmer 1.4s linear infinite;
+}
+
+@keyframes sentinel-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+.animate-sweep {
+  animation: sentinel-sweep 3.2s ease-in-out infinite;
+}
+
+@keyframes sentinel-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 0.55ch;
+  height: 1.1em;
+  margin-left: 2px;
+  translate: 0 3px;
+  background: var(--signal);
+  animation: sentinel-blink 1.05s steps(1) infinite;
+}
+
+/* ---- 3D & landing helpers ---- */
+.perspective {
+  perspective: 1400px;
+}
+.perspective-tight {
+  perspective: 900px;
+}
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+}
+.mask-fade-b {
+  mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+.mask-fade-x {
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+@keyframes sentinel-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+.animate-float {
+  animation: sentinel-float 7s ease-in-out infinite;
+}
+
+@keyframes sentinel-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee {
+  animation: sentinel-marquee 32s linear infinite;
+}
+
+@keyframes sentinel-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, -3%, 0) scale(1.06);
+  }
+}
+.animate-drift {
+  animation: sentinel-drift 16s ease-in-out infinite;
+}
+
+@keyframes sentinel-pan {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 200% 50%;
+  }
+}
+.animate-pan {
+  background-size: 200% auto;
+  animation: sentinel-pan 7s linear infinite;
+}
+
+/* Text gradient used across the landing headline. */
+.text-gradient {
+  background-image: linear-gradient(
+    100deg,
+    var(--foreground) 0%,
+    var(--primary) 42%,
+    var(--accent) 68%,
+    var(--foreground) 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Inline link styling used in prose-heavy pages (docs). */
+.link {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in oklch, var(--primary) 40%, transparent);
+  transition: text-decoration-color 150ms ease;
+}
+.link:hover {
+  text-decoration-color: var(--primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
