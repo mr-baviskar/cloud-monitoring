@@ -17,19 +17,32 @@ import * as schema from "@/server/db/schema";
 import { assertWorkerEnv, env } from "@/server/env";
 import { MonitorWorker } from "../worker/scheduler";
 
+/**
+ * Emit a GitHub Actions workflow command so the value surfaces as an
+ * annotation on the check run (readable via the API without log access).
+ * No-op outside CI. Special characters are escaped per GitHub's rules.
+ */
+function annotate(level: "error" | "notice", message: string): void {
+  if (process.env.GITHUB_ACTIONS !== "true") return;
+  const escaped = message.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+  console.log(`::${level}::${escaped}`);
+}
+
 /** Print a safe (no-secret) summary of the parsed connection URL. */
-function reportTarget(url: string): void {
+function reportTarget(url: string): string {
   try {
     const parsed = new URL(url);
-    console.log(
-      `[worker:tick] target host=${parsed.hostname || "(empty)"} port=${parsed.port || "5432"} ` +
-        `user=${parsed.username || "(empty)"} db=${parsed.pathname.replace(/^\//, "") || "(default)"}`,
-    );
+    const summary =
+      `target host=${parsed.hostname || "(empty)"} port=${parsed.port || "5432"} ` +
+      `user=${parsed.username || "(empty)"} db=${parsed.pathname.replace(/^\//, "") || "(default)"}`;
+    console.log(`[worker:tick] ${summary}`);
+    return summary;
   } catch {
-    console.error(
-      "[worker:tick] DATABASE_URL is not a valid URL — the usual cause is an unencoded " +
-        "special character in the password (?=%3F, *=%2A, @=%40, :=%3A, /=%2F).",
-    );
+    const message =
+      "DATABASE_URL is not a valid URL — the usual cause is an unencoded special character " +
+      "in the password (?=%3F, *=%2A, @=%40, :=%3A, /=%2F).";
+    console.error(`[worker:tick] ${message}`);
+    return message;
   }
 }
 
@@ -47,7 +60,7 @@ function rootCause(error: unknown): { message: string; code?: string } {
 
 async function main(): Promise<void> {
   const { databaseUrl } = assertWorkerEnv();
-  reportTarget(databaseUrl);
+  annotate("notice", `worker:tick ${reportTarget(databaseUrl)}`);
 
   const client = postgres(databaseUrl, {
     max: Math.max(4, env.workerConcurrency + 2),
@@ -70,7 +83,9 @@ async function main(): Promise<void> {
 
 main().catch((error) => {
   const { message, code } = rootCause(error);
+  const line = `worker:tick fatal: ${message}${code ? ` (code: ${code})` : ""}`;
    
-  console.error(`[worker:tick] fatal: ${message}${code ? ` (code: ${code})` : ""}`);
+  console.error(`[${line}]`);
+  annotate("error", line);
   process.exit(1);
 });
