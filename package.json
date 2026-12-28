@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "worker": "tsx worker/index.ts",
+    "worker:tick": "tsx scripts/worker-tick.ts",
     "migrate": "tsx scripts/migrate.ts",
     "db:generate": "drizzle-kit generate",
     "test": "vitest run",

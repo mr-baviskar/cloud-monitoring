@@ -1,0 +1,49 @@
+name: Worker (scheduled checks)
+
+# Runs the monitoring worker in one-shot ("tick") mode on a schedule. The
+# worker performs real HTTP checks and writes results, incidents and
+# notifications to the database — exactly like the long-running process — but
+# exits after a single pass, so no always-on host (or paid plan) is required.
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   DATABASE_URL   — Supabase Session pooler URL (port 5432; IPv4-reachable)
+#   SESSION_SECRET — must match the value used by the web deployment
+#
+# Note: GitHub may delay scheduled workflows (usually 5–15 min) and pauses them
+# after 60 days of repository inactivity.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+# Never let two ticks overlap; queue instead of cancelling so no pass is lost.
+concurrency:
+  group: worker-tick
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  tick:
+    name: One-shot monitor tick
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+      NEXT_TELEMETRY_DISABLED: "1"
+      WORKER_REGION: github-actions
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run one-shot worker tick
+        run: npm run worker:tick

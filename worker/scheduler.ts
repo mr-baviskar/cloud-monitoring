@@ -135,6 +135,29 @@ export class MonitorWorker {
     }
   }
 
+  /**
+   * Run a single scheduling pass to completion: dispatch every due check and
+   * wait for all of them to finish, then return how many were dispatched.
+   *
+   * This is the one-shot mode used by hosts without a long-running process
+   * (e.g. a cron-driven `worker:tick`). Because "due" work is derived from the
+   * database on every pass, running this repeatedly is equivalent to the
+   * continuous loop — each pass only checks what is actually due.
+   */
+  async runOnce(): Promise<number> {
+    await refreshGauges(this.db);
+    const candidates = await loadEnabledMonitors(this.db);
+    const now = Date.now();
+    const dispatched: Promise<void>[] = [];
+    for (const { monitor, lastCheckedAt } of candidates) {
+      const dueAt = lastCheckedAt ? lastCheckedAt.getTime() + monitor.intervalSeconds * 1000 : 0;
+      if (now < dueAt) continue;
+      dispatched.push(this.runCheck(monitor));
+    }
+    await Promise.all(dispatched);
+    return dispatched.length;
+  }
+
   private async runCheck(monitor: Monitor): Promise<void> {
     this.inFlight.add(monitor.id);
     const release = await this.semaphore.acquire();
