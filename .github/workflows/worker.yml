@@ -5,9 +5,12 @@ name: Worker (scheduled checks)
 # notifications to the database — exactly like the long-running process — but
 # exits after a single pass, so no always-on host (or paid plan) is required.
 #
-# Required repository secrets (Settings → Secrets and variables → Actions):
+# Required repository secret (Settings → Secrets and variables → Actions):
 #   DATABASE_URL   — Supabase Session pooler URL (port 5432; IPv4-reachable)
-#   SESSION_SECRET — must match the value used by the web deployment
+# For notification delivery, provide SESSION_SECRET (matching the web deployment)
+# or ENCRYPTION_KEY (if the web deployment uses a dedicated encryption key).
+# Monitor checks still run without either key, but saved channel configs cannot
+# be decrypted and notification delivery will fail.
 #
 # Note: GitHub may delay scheduled workflows (usually 5–15 min) and pauses them
 # after 60 days of repository inactivity.
@@ -32,6 +35,7 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+      ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
       NEXT_TELEMETRY_DISABLED: "1"
       WORKER_REGION: github-actions
     steps:
