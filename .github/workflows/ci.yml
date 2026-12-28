@@ -5,10 +5,27 @@ on:
     branches: ["main"]
   pull_request:
 
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
-  build:
-    name: Type-check & build
+  # ---------------------------------------------------------------------------
+  # Type-check, lint and build the Next.js app. Dummy secrets are provided so
+  # the build never needs real credentials (the app is designed to build with
+  # secrets absent).
+  # ---------------------------------------------------------------------------
+  quality:
+    name: Quality (typecheck · lint · build)
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/sentinel
+      SESSION_SECRET: ci-dummy-session-secret-not-for-production-use
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -23,5 +40,139 @@ jobs:
       - name: Type-check
         run: npm run typecheck
 
+      - name: Lint
+        run: npm run lint
+
       - name: Build
         run: npm run build
+
+  # ---------------------------------------------------------------------------
+  # Unit/integration tests (vitest). No production credentials are required.
+  # ---------------------------------------------------------------------------
+  test:
+    name: Tests (vitest)
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm run test
+
+  # ---------------------------------------------------------------------------
+  # Validate the web and worker container images build.
+  # ---------------------------------------------------------------------------
+  docker:
+    name: Docker images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build web image
+        run: docker build --target web -t sentinel-web:ci .
+
+      - name: Build worker image
+        run: docker build --target worker -t sentinel-worker:ci .
+
+  # ---------------------------------------------------------------------------
+  # Terraform: formatting + syntax/provider validation, per environment.
+  # -backend=false keeps CI away from remote state and real credentials.
+  # ---------------------------------------------------------------------------
+  terraform:
+    name: Terraform (fmt · validate · ${{ matrix.environment }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [dev, prod]
+    env:
+      TF_IN_AUTOMATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Terraform fmt (recursive check)
+        working-directory: terraform
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init (backend disabled)
+        working-directory: terraform/environments/${{ matrix.environment }}
+        run: terraform init -backend=false
+
+      - name: Terraform validate
+        working-directory: terraform/environments/${{ matrix.environment }}
+        run: terraform validate
+
+  # ---------------------------------------------------------------------------
+  # Security scanning: dependency audit, secret scanning, container/FS vulns,
+  # IaC checks. Informational scanners are continue-on-error; real quality/
+  # test/build failures above are never masked.
+  # ---------------------------------------------------------------------------
+  security:
+    name: Security scans
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: npm audit (high+)
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+      - name: gitleaks (secret scanning)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
+
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+        continue-on-error: true
+
+      - name: Checkov (Terraform IaC)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: terraform
+          framework: terraform
+          soft_fail: true
+        continue-on-error: true
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: v0.53.0
+
+      - name: TFLint (Terraform)
+        working-directory: terraform
+        run: |
+          tflint --init
+          tflint --recursive
+        continue-on-error: true

@@ -134,7 +134,6 @@ export default function DocsPage() {
             <p>A target always resolves to one of five states:</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {STATUS_ORDER.map((status) => {
-                const meta = statusMeta(status);
                 return (
                   <div
                     key={status}

@@ -1,0 +1,52 @@
+# --- Dependencies -----------------------------------------------------------
+node_modules
+**/node_modules
+
+# --- Build output -----------------------------------------------------------
+.next
+out
+build
+dist
+*.tsbuildinfo
+
+# --- Version control / CI ---------------------------------------------------
+.git
+.gitignore
+.gitattributes
+.github
+
+# --- Tests & coverage -------------------------------------------------------
+tests
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+coverage
+
+# --- Infrastructure / tooling that never belongs in an image ----------------
+terraform
+docker
+.dockerignore
+
+# --- Docs (package.json / tsconfig.json are intentionally kept) -------------
+*.md
+**/*.md
+
+# --- Environment files — never bake secrets into an image -------------------
+.env
+.env.*
+**/.env
+**/.env.*
+
+# --- Editor / OS noise ------------------------------------------------------
+.DS_Store
+.vscode
+.idea
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# --- Vercel / misc ----------------------------------------------------------
+.vercel

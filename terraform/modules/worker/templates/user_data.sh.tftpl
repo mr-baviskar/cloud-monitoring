@@ -1,0 +1,63 @@
+#!/bin/bash
+# Sentinel worker bootstrap — Amazon Linux 2023.
+#
+# Rendered by Terraform via templatefile(). Installs Docker + the Compose v2
+# plugin, configures the awslogs container log driver, pulls the worker image
+# and starts it with the sentinel-worker environment.
+set -euo pipefail
+
+export AWS_REGION="${aws_region}"
+
+# ---- System packages --------------------------------------------------------
+dnf update -y
+dnf install -y docker awscli-2 || dnf install -y docker aws-cli
+systemctl enable --now docker
+usermod -aG docker ec2-user || true
+
+# ---- Docker Compose v2 plugin (installed per project spec) ------------------
+COMPOSE_VERSION="${compose_version}"
+CLI_PLUGIN_DIR="/usr/libexec/docker/cli-plugins"
+mkdir -p "$CLI_PLUGIN_DIR"
+curl -fsSL \
+  "https://github.com/docker/compose/releases/download/v$${COMPOSE_VERSION}/docker-compose-linux-x86_64" \
+  -o "$CLI_PLUGIN_DIR/docker-compose"
+chmod 0755 "$CLI_PLUGIN_DIR/docker-compose"
+
+# ---- Container log driver -> CloudWatch Logs -------------------------------
+mkdir -p /etc/docker
+cat > /etc/docker/daemon.json <<'DAEMON_JSON'
+{
+  "log-driver": "awslogs",
+  "log-opts": {
+    "awslogs-region": "${aws_region}",
+    "awslogs-group": "${log_group_name}",
+    "awslogs-stream": "${environment}-worker"
+  }
+}
+DAEMON_JSON
+systemctl restart docker
+
+%{ if ecr_registry != "" ~}
+# ---- Authenticate to ECR ----------------------------------------------------
+aws ecr get-login-password --region "$${AWS_REGION}" \
+  | docker login --username AWS --password-stdin "${ecr_registry}"
+%{ endif ~}
+
+# ---- Environment file (root-only) -------------------------------------------
+install -d -m 0750 /etc/sentinel
+cat > /etc/sentinel/worker.env <<'SENTINEL_ENV'
+%{ for key, value in worker_env ~}
+${key}=${value}
+%{ endfor ~}
+SENTINEL_ENV
+chmod 0600 /etc/sentinel/worker.env
+
+# ---- Run the worker ---------------------------------------------------------
+docker rm -f sentinel-worker >/dev/null 2>&1 || true
+docker pull "${image}"
+docker run -d \
+  --name sentinel-worker \
+  --restart unless-stopped \
+  --env-file /etc/sentinel/worker.env \
+  -p "${metrics_port}:${metrics_port}" \
+  "${image}"

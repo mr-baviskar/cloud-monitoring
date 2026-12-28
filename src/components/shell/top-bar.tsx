@@ -1,6 +1,6 @@
 "use client";
 
-import { Github, Plus } from "lucide-react";
+import { Github, LayoutDashboard, LogIn, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 
@@ -10,11 +10,13 @@ import { Switch } from "@/components/ui/switch";
 import { Tooltip } from "@/components/ui/tooltip";
 import { resolveStatus } from "@/lib/status";
 import { useMonitor } from "@/providers/monitor-provider";
+import { useSession } from "@/providers/session-provider";
 
 const REPO_URL = "https://github.com/mr-baviskar/cloud-monitoring";
 
 export function TopBar() {
   const { targets, checks, live, setLive } = useMonitor();
+  const { user } = useSession();
 
   const aggregate = useMemo(() => {
     let up = 0;
@@ -48,6 +50,13 @@ export function TopBar() {
         </Link>
 
         <nav className="ml-3 hidden items-center gap-0.5 sm:flex">
+          <Link
+            href="/dashboard"
+            className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+          >
+            <LayoutDashboard className="size-3.5" />
+            Dashboard
+          </Link>
           <Link
             href="/monitor"
             className="rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
@@ -91,8 +100,23 @@ export function TopBar() {
               </Button>
             </a>
           </Tooltip>
+          {user ? (
+            <Link href="/dashboard" className="hidden sm:block">
+              <Button variant="subtle" size="sm" className="gap-1.5">
+                <LayoutDashboard className="size-3.5" />
+                Dashboard
+              </Button>
+            </Link>
+          ) : (
+            <Link href="/login" className="hidden sm:block">
+              <Button variant="subtle" size="sm" className="gap-1.5">
+                <LogIn className="size-3.5" />
+                Sign in
+              </Button>
+            </Link>
+          )}
           <Link href="/monitor" className="hidden sm:block">
-            <Button variant="subtle" size="sm" className="gap-1.5">
+            <Button variant="primary" size="sm" className="gap-1.5">
               <Plus className="size-3.5" />
               Track
             </Button>

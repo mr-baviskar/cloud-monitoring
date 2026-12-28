@@ -5,6 +5,7 @@ import "./globals.css";
 import { TopBar } from "@/components/shell/top-bar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { MonitorProvider } from "@/providers/monitor-provider";
+import { SessionProvider } from "@/providers/session-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 
 const SITE_URL =
@@ -68,20 +69,23 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="antialiased">
         <ThemeProvider>
-          <MonitorProvider>
-            <TooltipProvider delayDuration={180}>
-              <div className="flex min-h-dvh flex-col">
-                <TopBar />
-                <main className="flex-1">{children}</main>
-                <footer className="border-t border-border px-4 py-6 sm:px-6">
-                  <p className="mx-auto max-w-6xl font-mono text-[0.62rem] text-muted-foreground">
-                    Sentinel probes URLs from the edge and stores every check in your browser -
-                    nothing is sent to a third party.
-                  </p>
-                </footer>
-              </div>
-            </TooltipProvider>
-          </MonitorProvider>
+          <SessionProvider>
+            <MonitorProvider>
+              <TooltipProvider delayDuration={180}>
+                <div className="flex min-h-dvh flex-col">
+                  <TopBar />
+                  <main className="flex-1">{children}</main>
+                  <footer className="border-t border-border px-4 py-6 sm:px-6">
+                    <p className="mx-auto max-w-6xl font-mono text-[0.62rem] text-muted-foreground">
+                      Sentinel persists monitors and checks in PostgreSQL and runs real HTTP probes
+                      from an independent worker — signed-in monitors keep checking even when this
+                      tab is closed.
+                    </p>
+                  </footer>
+                </div>
+              </TooltipProvider>
+            </MonitorProvider>
+          </SessionProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -1,0 +1,126 @@
+# =============================================================================
+# Sentinel — Docker Compose stack
+#
+#   (a) Full stack:            docker compose up -d --build
+#   (b) With observability:    docker compose --profile observability up -d --build
+#   (c) Apply migrations:      docker compose run --rm worker npm run migrate
+#   (d) Stop everything:       docker compose --profile observability down
+#
+# Secrets are NEVER hardcoded here: application secrets come from `.env`
+# (copied from .env.example); the local Postgres defaults below are dev-only
+# fallbacks exposed as ${VAR:-default}.
+# =============================================================================
+
+name: sentinel
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL — persistent store for monitors, checks and incidents.
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sentinel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sentinel}
+      POSTGRES_DB: ${POSTGRES_DB:-sentinel}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sentinel} -d ${POSTGRES_DB:-sentinel}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # Web — Next.js standalone server (build target: web).
+  # ---------------------------------------------------------------------------
+  web:
+    build:
+      context: .
+      target: web
+    image: sentinel-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # Override the DB URL so the container talks to the `postgres` service.
+      DATABASE_URL: postgres://${POSTGRES_USER:-sentinel}:${POSTGRES_PASSWORD:-sentinel}@postgres:5432/${POSTGRES_DB:-sentinel}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # ---------------------------------------------------------------------------
+  # Worker — independent monitoring worker + migration runner
+  # (build target: worker).
+  # ---------------------------------------------------------------------------
+  worker:
+    build:
+      context: .
+      target: worker
+    image: sentinel-worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-sentinel}:${POSTGRES_PASSWORD:-sentinel}@postgres:5432/${POSTGRES_DB:-sentinel}
+      WORKER_METRICS_PORT: "9464"
+      WORKER_REGION: ${WORKER_REGION:-local}
+    ports:
+      - "${WORKER_METRICS_PORT:-9464}:9464"
+
+  # ---------------------------------------------------------------------------
+  # Observability (optional) — enable with `--profile observability`.
+  # ---------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    profiles: ["observability"]
+    depends_on:
+      - worker
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    profiles: ["observability"]
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3001:3000"
+
+volumes:
+  postgres_data:
+  prometheus_data:
+  grafana_data:
