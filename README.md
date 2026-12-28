@@ -1,4 +1,4 @@
-# Sentinel — Production URL Monitor
+# Sentinel - Production URL Monitor
 
 **Sentinel** is a production-oriented uptime and URL monitoring platform. It performs **real
 HTTP/HTTPS checks** from an **independent background worker**, stores every result in
