@@ -70,6 +70,9 @@ nothing actually runs when the browser is closed.
   opt out.
 - **Interactive charts** — crosshair tooltips, keyboard navigation and `aria-label`s, so the data is
   usable by pointer, keyboard and screen-reader users alike.
+- **Live data** — the dashboards and the monitor detail view auto-refresh on a short interval
+  (15–30s) and re-fetch on focus, with a manual **Refresh** button always available; polling pauses
+  while the tab is hidden.
 - **Consistent, compact components** — tone-role chips, dense stat tiles that never overflow, and a
   unified dark/light token system.
 

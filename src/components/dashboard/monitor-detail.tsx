@@ -36,6 +36,7 @@ import {
   type MonitorView,
 } from "@/lib/api";
 import {
+  cn,
   formatBytes,
   formatDateTime,
   formatDurationMs,
@@ -45,6 +46,9 @@ import {
 } from "@/lib/utils";
 import { validateMaintenanceForm } from "@/lib/validation";
 import { useApiData } from "@/hooks/useApiData";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
+
+const REFRESH_MS = 15_000;
 
 interface MaintenanceWindow {
   id: string;
@@ -79,7 +83,7 @@ export function MonitorDetail({ monitorId }: { monitorId: string }) {
 
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
   const reloadAll = useCallback(() => {
     void detail.reload();
@@ -87,13 +91,22 @@ export function MonitorDetail({ monitorId }: { monitorId: string }) {
     void maintenance.reload();
   }, [detail, checks, maintenance]);
 
+  /** Refresh data and the relative-time clock together. */
+  const refresh = useCallback(() => {
+    setNow(Date.now());
+    reloadAll();
+  }, [reloadAll]);
+
+  // Keep the live monitor view current without a page reload.
+  useAutoRefresh(refresh, REFRESH_MS);
+
   async function action(key: string, fn: () => Promise<unknown>, after?: () => void) {
     setActionError(null);
     setBusy(key);
     try {
       await fn();
       after?.();
-      reloadAll();
+      refresh();
     } catch (cause) {
       setActionError(cause instanceof ApiError ? cause.message : "Action failed");
     } finally {
@@ -145,10 +158,17 @@ export function MonitorDetail({ monitorId }: { monitorId: string }) {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/dashboard" className="link inline-flex items-center gap-1 text-xs">
           <ArrowLeft className="size-3.5" /> Back to overview
         </Link>
+        <span className="inline-flex items-center gap-1.5 font-mono text-[0.62rem] uppercase tracking-[0.14em] text-muted-foreground">
+          <span className="relative flex size-1.5">
+            <span className="absolute inline-flex size-full rounded-full bg-success/70 motion-safe:animate-ping" />
+            <span className="relative inline-flex size-1.5 rounded-full bg-success" />
+          </span>
+          live · updated {formatRelative(now, Date.now())}
+        </span>
       </div>
 
       {actionError ? <ErrorState message={actionError} /> : null}
@@ -172,6 +192,16 @@ export function MonitorDetail({ monitorId }: { monitorId: string }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1.5"
+                disabled={busy !== null}
+                onClick={refresh}
+              >
+                <RefreshCw className={cn("size-3.5", detail.loading && "animate-spin")} />
+                Refresh
+              </Button>
               <Button
                 variant="subtle"
                 size="sm"
