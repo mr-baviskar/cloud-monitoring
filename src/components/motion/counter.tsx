@@ -1,6 +1,6 @@
 "use client";
 
-import { animate, useInView } from "motion/react";
+import { animate, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
 import { EASE } from "@/components/motion/reveal";
@@ -25,17 +25,22 @@ export function Counter({
 }: CounterProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "-60px" });
-  const [value, setValue] = useState(0);
+  const reduceMotion = useReducedMotion();
+  const [value, setValue] = useState(reduceMotion ? to : 0);
 
   useEffect(() => {
     if (!inView) return;
+    if (reduceMotion) {
+      setValue(to);
+      return;
+    }
     const controls = animate(0, to, {
       duration,
       ease: EASE,
       onUpdate: (latest) => setValue(latest),
     });
     return () => controls.stop();
-  }, [inView, to, duration]);
+  }, [inView, to, duration, reduceMotion]);
 
   return (
     <span ref={ref} className={className}>

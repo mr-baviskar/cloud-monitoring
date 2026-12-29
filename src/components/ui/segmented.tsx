@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -27,10 +27,41 @@ export function Segmented<T extends string>({
   className,
   "aria-label": ariaLabel,
 }: SegmentedProps<T>) {
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const currentIndex = options.findIndex((option) => option.value === value);
+    if (currentIndex === -1) return;
+    let nextIndex = currentIndex;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+        nextIndex = (currentIndex + 1) % options.length;
+        break;
+      case "ArrowLeft":
+      case "ArrowUp":
+        nextIndex = (currentIndex - 1 + options.length) % options.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = options.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    const next = options[nextIndex];
+    onChange(next.value);
+    const parent = event.currentTarget;
+    const buttons = parent.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    buttons[nextIndex]?.focus();
+  }
+
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
+      onKeyDown={handleKeyDown}
       className={cn("inline-flex rounded-lg border border-border bg-surface-2 p-0.5", className)}
     >
       {options.map((option) => {
@@ -41,10 +72,11 @@ export function Segmented<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(
-              "rounded-md font-mono transition-colors",
+              "rounded-md font-mono transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               size === "sm" ? "px-2 py-1 text-[0.65rem]" : "px-3 py-1 text-xs",
               active
                 ? "bg-surface text-foreground shadow-sm ring-1 ring-border"

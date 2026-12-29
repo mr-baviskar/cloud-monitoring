@@ -87,6 +87,15 @@ export const env = {
   get slackWebhookUrl(): string | undefined {
     return read("SLACK_WEBHOOK_URL");
   },
+  /**
+   * Self-hosted escape hatch: when "true", notification webhooks may target
+   * private/loopback hosts (e.g. an internal alerting relay on a private
+   * network). Off by default — never enable this on a public multi-tenant
+   * deployment, as it re-opens SSRF to internal services.
+   */
+  get allowPrivateWebhooks(): boolean {
+    return read("SENTINEL_ALLOW_PRIVATE_WEBHOOKS") === "true";
+  },
 
   // ---- Worker / engine ---------------------------------------------------
   get workerConcurrency(): number {

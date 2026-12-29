@@ -25,6 +25,7 @@ export function Switch({ checked, onCheckedChange, label, id, className }: Switc
         onCheckedChange={onCheckedChange}
         className={cn(
           "relative h-5 w-9 shrink-0 rounded-full border border-border transition-colors",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           "data-[state=checked]:bg-signal/80 data-[state=unchecked]:bg-muted",
         )}
       >

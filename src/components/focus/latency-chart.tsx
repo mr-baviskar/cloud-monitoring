@@ -58,6 +58,31 @@ export function LatencyChart({ checks, budgetMs, className }: LatencyChartProps)
     setHover(Math.round(ratio * (model.n - 1)));
   }
 
+  function handleKey(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (model.n === 0) return;
+    const max = model.n - 1;
+    const current = hover ?? max;
+    let next = current;
+    switch (event.key) {
+      case "ArrowRight":
+        next = Math.min(max, current + 1);
+        break;
+      case "ArrowLeft":
+        next = Math.max(0, current - 1);
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = max;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setHover(next);
+  }
+
   if (checks.length === 0) {
     return (
       <div
@@ -84,9 +109,14 @@ export function LatencyChart({ checks, budgetMs, className }: LatencyChartProps)
       <div className="relative h-56 flex-1">
         <div
           ref={wrapRef}
+          tabIndex={0}
+          role="img"
+          aria-label={`Latency over the last ${checks.length} checks versus a ${formatMs(budgetMs)} budget. Use the left and right arrow keys to inspect individual checks.`}
           onMouseMove={handleMove}
           onMouseLeave={() => setHover(null)}
-          className="relative h-full w-full select-none"
+          onKeyDown={handleKey}
+          onBlur={() => setHover(null)}
+          className="relative h-full w-full select-none rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <svg
             viewBox={`0 0 ${W} ${H}`}

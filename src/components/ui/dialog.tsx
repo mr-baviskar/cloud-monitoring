@@ -22,7 +22,7 @@ export function DialogContent({
       <DialogPrimitive.Content
         className={cn(
           "animate-rise fixed left-1/2 top-[10%] z-[80] w-[min(94vw,38rem)] -translate-x-1/2",
-          "overflow-hidden rounded-2xl border border-border bg-elevated shadow-2xl outline-none",
+          "overflow-hidden rounded-2xl border border-border bg-elevated shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           className,
         )}
         {...props}

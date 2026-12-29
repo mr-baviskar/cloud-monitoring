@@ -17,3 +17,6 @@ delete process.env.RESEND_API_KEY;
 delete process.env.SMTP_HOST;
 delete process.env.DISCORD_WEBHOOK_URL;
 delete process.env.SLACK_WEBHOOK_URL;
+// Integration suites deliver to an in-process loopback webhook, which the
+// outbound-webhook SSRF guard blocks unless this escape hatch is enabled.
+process.env.SENTINEL_ALLOW_PRIVATE_WEBHOOKS = "true";

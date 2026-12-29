@@ -56,7 +56,7 @@ export function TargetRow({
     >
       <Link
         href={`/watch/${target.id}`}
-        className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"
+        className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={`Open monitoring for ${target.name}`}
       />
 

@@ -37,7 +37,12 @@ export const GET = route(async () => {
         secondsSinceLastCheck = Math.round((Date.now() - at.getTime()) / 1000);
       }
     } catch (cause) {
-      database.error = cause instanceof Error ? cause.message : "Database error";
+      // Log the real error server-side; never return it (it can contain
+      // connection strings/hostnames).
+      console.error(
+        `[health] database check failed — ${cause instanceof Error ? cause.message : String(cause)}`,
+      );
+      database.error = "Database unavailable";
     }
   }
 

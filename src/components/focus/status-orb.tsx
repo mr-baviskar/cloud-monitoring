@@ -21,6 +21,12 @@ export function StatusOrb({ status, latencyMs, size = 220, className }: StatusOr
 
   return (
     <div
+      role="img"
+      aria-label={
+        hasLatency
+          ? `Status ${meta.tag}: last response ${formatted}`
+          : `Status ${meta.tag}: awaiting first check`
+      }
       className={cn("relative flex items-center justify-center", className)}
       style={{ width: size, height: size }}
     >

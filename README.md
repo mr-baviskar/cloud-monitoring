@@ -75,6 +75,10 @@ nothing actually runs when the browser is closed.
   while the tab is hidden.
 - **Consistent, compact components** — tone-role chips, dense stat tiles that never overflow, and a
   unified dark/light token system.
+- **Accessibility foundations** — visible `focus-visible` rings on every interactive control
+  (buttons, links, switches, dialogs, segmented tabs, charts), arrow-key navigation for segmented
+  tabs, semantic labels on the status orb and charts, an `sr-only` caption on the check log, and slim
+  themed scrollbars so scrollable regions keep a scroll affordance.
 
 ### Validation & input safety
 - **Two-layer validation** — every form validates inline in the browser for instant, per-field
@@ -103,9 +107,15 @@ nothing actually runs when the browser is closed.
 - **SSRF-hardened probe**: only `http(s)`, blocks loopback/private/link-local/reserved/cloud-metadata
   addresses (IPv4 **and** IPv6), validates DNS results, pins resolution to defeat **DNS rebinding**,
   re-validates **every redirect**, caps redirect count and response size, and enforces timeouts.
+- **Hardened HTTP surface**: a strict `Content-Security-Policy` plus `Strict-Transport-Security`,
+  `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` on every
+  response; a same-origin (CSRF) guard on all state-changing API routes.
+- **Outbound webhook SSRF guard**: notification webhooks must be `https` and resolve only to
+  globally-routable addresses, so a channel can't be aimed at internal services or cloud metadata.
 - **Auth**: bcrypt password hashing, HS256 JWT session cookies, per-user ownership checks on every
   route.
-- API **rate limiting**, Zod request-body validation, and consistent error responses.
+- API **rate limiting** (including the anonymous `/api/probe`), Zod request-body validation,
+  sanitized error responses, and AES-256-GCM encryption of stored channel secrets.
 
 ### Platform
 - Drizzle ORM schema + SQL **migrations**; indexed, FK-constrained, paginated queries.
@@ -266,6 +276,7 @@ See [`.env.example`](file:///workspace/.env.example) for the full, commented lis
 | `RESEND_API_KEY` + `RESEND_FROM` | Optional | Email via Resend. |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | Optional | Email via SMTP. |
 | `DISCORD_WEBHOOK_URL` / `SLACK_WEBHOOK_URL` | Optional | Workspace-default webhooks. |
+| `SENTINEL_ALLOW_PRIVATE_WEBHOOKS` | Optional | Self-hosted opt-in (`true`) to allow webhooks to private/loopback hosts. Off by default. |
 | `PROMETHEUS_METRICS_TOKEN` | Optional | Protects `GET /api/metrics` with `Authorization: Bearer`. |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` | Optional | Only if you deploy on Supabase. **Never expose the service-role key to the browser.** |
 
@@ -384,15 +395,28 @@ In-app documentation: [`/docs`](file:///workspace/src/app/docs/page.tsx).
   [§9 of the probe implementation](file:///workspace/src/server/http/probe.ts) and
   [`ip.ts`](file:///workspace/src/server/http/ip.ts): scheme allow-listing, IPv4/IPv6 private-range
   blocking, cloud-metadata blocking, DNS validation, **DNS-rebinding pinning**, redirect
-  re-validation with a hop cap, response-size caps and enforced timeouts.
+  re-validation with a hop cap, response-size caps and enforced timeouts. The anonymous
+  [`/api/probe`](file:///workspace/src/app/api/probe/route.ts) endpoint reuses the same engine and is
+  rate-limited per client.
+- **Outbound webhook SSRF guard**: notification delivery (Discord/Slack) validates the channel URL
+  through the same SSRF rules — `https` only, no blocked hostnames, and every resolved address must
+  be globally routable — so a channel can't be pointed at internal services or cloud metadata. For
+  self-hosted deployments that intentionally target an internal relay, set
+  `SENTINEL_ALLOW_PRIVATE_WEBHOOKS=true` (off by default; never enable it on a public deployment).
+- **Security headers / CSP**: [`next.config.ts`](file:///workspace/next.config.ts) sets a strict
+  `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy` and a locked-down `Permissions-Policy` on every route.
+- **CSRF / same-origin guard**: [`route()`](file:///workspace/src/server/api.ts) rejects
+  cross-origin state-changing requests before any handler runs.
 - **Authentication** with bcrypt and signed JWT cookies; every monitor/incident/channel is scoped to
   its owner.
-- **Rate limiting** on registration, monitor creation, channel creation, test sends and manual
-  checks.
+- **Rate limiting** on registration, monitor creation, channel creation, test sends, manual
+  checks and the anonymous probe.
 - **Two-layer input validation** — inline client checks for instant feedback plus authoritative
   server-side Zod validation; the browser is never trusted.
 - **Secrets** are read only from the environment; channel configurations are encrypted with
-  AES-256-GCM; API status endpoints expose booleans, never keys.
+  AES-256-GCM; API status endpoints expose booleans, never keys, and errors are sanitized (for
+  example `/api/health` reports "Database unavailable" rather than a driver message).
 - The anonymous browser-local mode ([/monitor](file:///workspace/src/app/monitor/page.tsx)) is
   clearly labelled as **not** persistent 24/7 monitoring.
 
@@ -410,7 +434,8 @@ npm run test:coverage   # with coverage
 - **Integration** — DB operations, API endpoints, auth, monitor lifecycle, real check execution
   against controlled targets, incident open/recovery, notification handling (PGlite-backed).
 - **Security** — SSRF cases (localhost, `127.0.0.1`, IPv6 loopback, private ranges, metadata
-  endpoints, private redirects, unsupported protocols, invalid URLs), authorization and rate limits.
+  endpoints, private redirects, unsupported protocols, invalid URLs), outbound webhook SSRF
+  rejection (loopback, non-`https`, cloud-metadata, malformed URLs), authorization and rate limits.
 
 Tests run against an isolated in-process PostgreSQL (PGlite) and **never send real alerts**.
 

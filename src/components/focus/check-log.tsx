@@ -18,6 +18,9 @@ export function CheckLog({ checks }: { checks: CheckResult[] }) {
   return (
     <div className="max-h-[22rem] overflow-y-auto rounded-xl border border-border bg-surface/50">
       <table className="w-full border-collapse text-left font-mono text-xs">
+        <caption className="sr-only">
+          Recent check results, newest first: time, status, HTTP status code, and latency.
+        </caption>
         <thead className="sticky top-0 z-10 bg-surface-2/95 backdrop-blur">
           <tr className="text-[0.6rem] uppercase tracking-[0.14em] text-muted-foreground">
             <th className="px-3 py-2 font-medium">time</th>

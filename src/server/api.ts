@@ -33,6 +33,32 @@ export function jsonError(
   );
 }
 
+/**
+ * Defense-in-depth CSRF guard for cookie-authenticated, state-changing requests.
+ *
+ * When a browser sends an `Origin` header it must match this server's host.
+ * Same-origin fetches and non-browser clients (no `Origin`, e.g. curl or
+ * server-to-server calls) are unaffected — this only blocks a state-changing
+ * request initiated by a different origin.
+ */
+export function isSameOrigin(request: Request): boolean {
+  const method = request.method.toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return true;
+
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+
+  const requestHost =
+    request.headers.get("x-forwarded-host") ??
+    request.headers.get("host") ??
+    new URL(request.url).host;
+  try {
+    return new URL(origin).host === requestHost;
+  } catch {
+    return false;
+  }
+}
+
 /** Never leak internal error detail or secrets to the client. */
 function safeMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -49,6 +75,9 @@ export function route<Args extends unknown[]>(
 ) {
   return async (request: Request, ...args: Args): Promise<NextResponse> => {
     try {
+      if (!isSameOrigin(request)) {
+        return jsonError(403, "Cross-origin request blocked");
+      }
       return await handler(request, ...args);
     } catch (error) {
       if (error instanceof ZodError) {

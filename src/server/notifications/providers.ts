@@ -1,4 +1,5 @@
 import { env } from "@/server/env";
+import { SsrfError, assertUrlAllowed, resolvePublicAddresses } from "@/server/http/probe";
 import type { FormattedNotification } from "@/server/notifications/format";
 
 export interface DeliveryResult {
@@ -57,7 +58,29 @@ async function withRetries(
   return last;
 }
 
+/**
+ * Guard outgoing webhook deliveries with the same SSRF rules used by the
+ * monitor probe: https-only, no blocked hostnames, and every resolved address
+ * must be globally routable. This stops a channel from being aimed at internal
+ * services or a cloud-metadata endpoint.
+ */
+async function assertSafeWebhook(url: string): Promise<void> {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new SsrfError("Webhook URL is not a valid URL");
+  }
+  // Self-hosted opt-in: permit private/loopback webhooks (e.g. an internal
+  // relay). Disabled by default; see SENTINEL_ALLOW_PRIVATE_WEBHOOKS.
+  if (env.allowPrivateWebhooks) return;
+  assertUrlAllowed(parsed);
+  if (parsed.protocol !== "https:") throw new SsrfError("Webhook URL must use https");
+  await resolvePublicAddresses(parsed.hostname);
+}
+
 async function sendDiscord(config: WebhookConfig, notification: FormattedNotification): Promise<DeliveryResult> {
+  await assertSafeWebhook(config.webhookUrl);
   const res = await fetch(config.webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -73,6 +96,7 @@ async function sendDiscord(config: WebhookConfig, notification: FormattedNotific
 }
 
 async function sendSlack(config: WebhookConfig, notification: FormattedNotification): Promise<DeliveryResult> {
+  await assertSafeWebhook(config.webhookUrl);
   const res = await fetch(config.webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
