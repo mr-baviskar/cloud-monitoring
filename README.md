@@ -61,6 +61,28 @@ nothing actually runs when the browser is closed.
   mathematically correct **P50/P95/P99** (`percentile_cont`) over selectable ranges (1h/24h/7d/30d).
   Gaps are shown as gaps — never back-filled with random values.
 
+### Interface & UX
+- **Fully responsive shell** — adaptive sidebar/drawer navigation, mobile top-bar menu, and
+  layouts that reflow cleanly from small phones to wide desktops (tables degrade to stacked cards on
+  mobile instead of overflowing).
+- **Animated, honest metrics** — KPI values use a SmoothUI-style number-flow tween on mount and morph
+  when live data updates; motion respects `prefers-reduced-motion` and renders at rest for users who
+  opt out.
+- **Interactive charts** — crosshair tooltips, keyboard navigation and `aria-label`s, so the data is
+  usable by pointer, keyboard and screen-reader users alike.
+- **Consistent, compact components** — tone-role chips, dense stat tiles that never overflow, and a
+  unified dark/light token system.
+
+### Validation & input safety
+- **Two-layer validation** — every form validates inline in the browser for instant, per-field
+  feedback, and the server re-validates every request authoritatively with Zod in
+  [`server/validation.ts`](file:///workspace/src/server/validation.ts).
+- Client rules in [`src/lib/validation.ts`](file:///workspace/src/lib/validation.ts) mirror the
+  server constraints (URL scheme + blocked-host checks, numeric ranges, interval allow-list, email
+  format, https-only webhooks, maintenance `end > start`).
+- Invalid fields get an inline message and `aria-invalid`, errors clear as you type, and the client is
+  never trusted — a request that slips past the browser is still rejected with a `400` + `details`.
+
 ### SSL & DNS
 - Live **TLS certificate** inspection: validity, issuer, subject, expiry and days remaining.
 - Live **DNS** resolution: status, public A/AAAA addresses and lookup time. Private/internal
@@ -137,9 +159,9 @@ independent worker, which is deployed separately.
 | Layer | Choice |
 | :--- | :--- |
 | Framework | Next.js 15 (App Router), React 19, TypeScript 5.8 |
-| Styling | Tailwind CSS v4 (existing dark/light design system preserved) |
+| Styling | Tailwind CSS v4 design system + `motion/react` (SmoothUI-inspired: animated number-flow, tone-role chips, accessible charts) |
 | Database | PostgreSQL (Supabase-compatible) via Drizzle ORM + `postgres` |
-| Validation | Zod v4 |
+| Validation | Zod v4 (server) + shared client rules in `src/lib/validation.ts` |
 | Auth | `jose` (HS256 JWT cookie) + `bcryptjs` |
 | Metrics | `prom-client` |
 | Email | `nodemailer` (SMTP) and Resend HTTP API |
@@ -168,8 +190,8 @@ be configured on the deployment.)
 │   │   ├── login/ · register/       # Auth pages
 │   │   ├── monitor/ · watch/[id]/   # Anonymous, browser-local monitoring (clearly limited mode)
 │   │   └── docs/                    # In-app documentation
-│   ├── components/                  # dashboard, landing, focus, shell, status, ui primitives
-│   ├── hooks/ · lib/ · providers/   # client utilities, typed API client, session/theme providers
+│   ├── components/                  # dashboard, landing, focus, shell, status, ui primitives, motion
+│   ├── hooks/ · lib/ · providers/   # client utils, typed API client, form validation, session/theme
 │   └── server/
 │       ├── auth/                    # sessions, password hashing, ownership guards
 │       ├── db/                      # Drizzle schema + client
@@ -364,6 +386,8 @@ In-app documentation: [`/docs`](file:///workspace/src/app/docs/page.tsx).
   its owner.
 - **Rate limiting** on registration, monitor creation, channel creation, test sends and manual
   checks.
+- **Two-layer input validation** — inline client checks for instant feedback plus authoritative
+  server-side Zod validation; the browser is never trusted.
 - **Secrets** are read only from the environment; channel configurations are encrypted with
   AES-256-GCM; API status endpoints expose booleans, never keys.
 - The anonymous browser-local mode ([/monitor](file:///workspace/src/app/monitor/page.tsx)) is
@@ -378,8 +402,8 @@ npm run test            # all suites
 npm run test:coverage   # with coverage
 ```
 
-- **Unit** — URL validation, IP classification, uptime & percentile math, status evaluation,
-  incident transitions, notification formatting, SSL expiry.
+- **Unit** — client & server URL/form validation, IP classification, uptime & percentile math, status
+  evaluation, incident transitions, notification formatting, SSL expiry.
 - **Integration** — DB operations, API endpoints, auth, monitor lifecycle, real check execution
   against controlled targets, incident open/recovery, notification handling (PGlite-backed).
 - **Security** — SSRF cases (localhost, `127.0.0.1`, IPv6 loopback, private ranges, metadata

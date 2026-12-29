@@ -30,6 +30,7 @@ import {
   type TransportStatus,
 } from "@/lib/api";
 import { formatDateTime } from "@/lib/utils";
+import { validateChannelForm } from "@/lib/validation";
 import { useApiData } from "@/hooks/useApiData";
 
 type ChannelType = "email" | "discord" | "slack";
@@ -292,6 +293,7 @@ function ChannelForm({
   const [to, setTo] = useState("");
   const [webhookUrl, setWebhookUrl] = useState("");
   const [enabled, setEnabled] = useState(true);
+  const [fieldErrors, setFieldErrors] = useState<{ label?: string; to?: string; webhookUrl?: string }>({});
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -300,6 +302,14 @@ function ChannelForm({
     event.preventDefault();
     setError(null);
     setSuccess(null);
+
+    const errors = validateChannelForm({ type, label, to, webhookUrl });
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+    setFieldErrors({});
+
     setSaving(true);
     try {
       const config = type === "email" ? { to: to.trim() } : { webhookUrl: webhookUrl.trim() };
@@ -333,41 +343,60 @@ function ChannelForm({
         ) : (
           <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2">
             <Field label="Type" htmlFor="ch-type">
-              <Select id="ch-type" value={type} onChange={(e) => setType(e.target.value as ChannelType)}>
+              <Select
+                id="ch-type"
+                value={type}
+                onChange={(e) => {
+                  setType(e.target.value as ChannelType);
+                  setFieldErrors({});
+                }}
+              >
                 <option value="email">Email</option>
                 <option value="discord">Discord webhook</option>
                 <option value="slack">Slack webhook</option>
               </Select>
             </Field>
-            <Field label="Label" htmlFor="ch-label">
+            <Field label="Label" htmlFor="ch-label" error={fieldErrors.label}>
               <Input
                 id="ch-label"
                 required
                 maxLength={80}
                 value={label}
-                onChange={(e) => setLabel(e.target.value)}
+                onChange={(e) => {
+                  setLabel(e.target.value);
+                  setFieldErrors((prev) => ({ ...prev, label: undefined }));
+                }}
+                aria-invalid={Boolean(fieldErrors.label) || undefined}
                 placeholder="On-call email"
               />
             </Field>
             {type === "email" ? (
-              <Field label="Recipient" htmlFor="ch-to" className="sm:col-span-2">
+              <Field label="Recipient" htmlFor="ch-to" className="sm:col-span-2" error={fieldErrors.to}>
                 <Input
                   id="ch-to"
                   type="email"
                   required
                   value={to}
-                  onChange={(e) => setTo(e.target.value)}
+                  onChange={(e) => {
+                    setTo(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, to: undefined }));
+                  }}
+                  aria-invalid={Boolean(fieldErrors.to) || undefined}
                   placeholder="alerts@example.com"
                 />
               </Field>
             ) : (
-              <Field label="Webhook URL (https)" htmlFor="ch-url" className="sm:col-span-2">
+              <Field label="Webhook URL (https)" htmlFor="ch-url" className="sm:col-span-2" error={fieldErrors.webhookUrl}>
                 <Input
                   id="ch-url"
                   type="url"
                   required
                   value={webhookUrl}
-                  onChange={(e) => setWebhookUrl(e.target.value)}
+                  onChange={(e) => {
+                    setWebhookUrl(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, webhookUrl: undefined }));
+                  }}
+                  aria-invalid={Boolean(fieldErrors.webhookUrl) || undefined}
                   placeholder="https://discord.com/api/webhooks/…"
                 />
               </Field>

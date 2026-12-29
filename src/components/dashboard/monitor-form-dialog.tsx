@@ -14,6 +14,7 @@ import {
 import { Field, FormMessage, Input, Select } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { api, ApiError, type MonitorView } from "@/lib/api";
+import { validateMonitorForm } from "@/lib/validation";
 
 const INTERVAL_OPTIONS = [
   { value: 30, label: "30 seconds" },
@@ -84,18 +85,50 @@ export function MonitorFormDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FormState>(() => (monitor ? fromMonitor(monitor) : EMPTY));
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const isCreate = mode === "create";
 
   function reset() {
     setForm(monitor ? fromMonitor(monitor) : EMPTY);
+    setFieldErrors({});
     setError(null);
+  }
+
+  /** Patch one field and clear its inline validation error. */
+  function update<K extends keyof FormState>(key: K, value: FormState[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+
+    const errors = validateMonitorForm({
+      name: form.name,
+      targetUrl: form.targetUrl,
+      expectedStatusCode: Number(form.expectedStatusCode),
+      intervalSeconds: Number(form.intervalSeconds),
+      timeoutMs: Number(form.timeoutMs),
+      latencyThresholdMs: form.latencyThresholdMs,
+      failureThreshold: Number(form.failureThreshold),
+      recoveryThreshold: Number(form.recoveryThreshold),
+      sslMonitoringEnabled: form.sslMonitoringEnabled,
+      sslExpiryThresholdDays: Number(form.sslExpiryThresholdDays),
+    });
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+    setFieldErrors({});
+
     setSubmitting(true);
     try {
       const payload = {
@@ -149,24 +182,26 @@ export function MonitorFormDialog({
           </div>
 
           <div className="max-h-[62vh] space-y-4 overflow-y-auto px-5 py-4">
-            <Field label="Name" htmlFor="m-name">
+            <Field label="Name" htmlFor="m-name" error={fieldErrors.name}>
               <Input
                 id="m-name"
                 required
                 maxLength={120}
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => update("name", e.target.value)}
+                aria-invalid={Boolean(fieldErrors.name) || undefined}
                 placeholder="Production API"
               />
             </Field>
 
-            <Field label="Target URL" htmlFor="m-url" hint="http:// or https:// only">
+            <Field label="Target URL" htmlFor="m-url" hint="http:// or https:// only" error={fieldErrors.targetUrl}>
               <Input
                 id="m-url"
                 required
                 inputMode="url"
                 value={form.targetUrl}
-                onChange={(e) => setForm({ ...form, targetUrl: e.target.value })}
+                onChange={(e) => update("targetUrl", e.target.value)}
+                aria-invalid={Boolean(fieldErrors.targetUrl) || undefined}
                 placeholder="https://api.example.com/health"
               />
             </Field>
@@ -182,24 +217,26 @@ export function MonitorFormDialog({
                   <option value="HEAD">HEAD</option>
                 </Select>
               </Field>
-              <Field label="Expected status" htmlFor="m-status">
+              <Field label="Expected status" htmlFor="m-status" error={fieldErrors.expectedStatusCode}>
                 <Input
                   id="m-status"
                   type="number"
                   min={100}
                   max={599}
                   value={form.expectedStatusCode}
-                  onChange={(e) => setForm({ ...form, expectedStatusCode: Number(e.target.value) })}
+                  onChange={(e) => update("expectedStatusCode", Number(e.target.value))}
+                  aria-invalid={Boolean(fieldErrors.expectedStatusCode) || undefined}
                 />
               </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Interval" htmlFor="m-interval">
+              <Field label="Interval" htmlFor="m-interval" error={fieldErrors.intervalSeconds}>
                 <Select
                   id="m-interval"
                   value={form.intervalSeconds}
-                  onChange={(e) => setForm({ ...form, intervalSeconds: Number(e.target.value) })}
+                  onChange={(e) => update("intervalSeconds", Number(e.target.value))}
+                  aria-invalid={Boolean(fieldErrors.intervalSeconds) || undefined}
                 >
                   {INTERVAL_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -208,7 +245,7 @@ export function MonitorFormDialog({
                   ))}
                 </Select>
               </Field>
-              <Field label="Timeout (ms)" htmlFor="m-timeout">
+              <Field label="Timeout (ms)" htmlFor="m-timeout" error={fieldErrors.timeoutMs}>
                 <Input
                   id="m-timeout"
                   type="number"
@@ -216,7 +253,8 @@ export function MonitorFormDialog({
                   max={60000}
                   step={500}
                   value={form.timeoutMs}
-                  onChange={(e) => setForm({ ...form, timeoutMs: Number(e.target.value) })}
+                  onChange={(e) => update("timeoutMs", Number(e.target.value))}
+                  aria-invalid={Boolean(fieldErrors.timeoutMs) || undefined}
                 />
               </Field>
             </div>
@@ -225,6 +263,7 @@ export function MonitorFormDialog({
               label="Latency threshold (ms)"
               htmlFor="m-latency"
               hint="optional → marks slow responses degraded"
+              error={fieldErrors.latencyThresholdMs}
             >
               <Input
                 id="m-latency"
@@ -232,30 +271,33 @@ export function MonitorFormDialog({
                 min={1}
                 max={120000}
                 value={form.latencyThresholdMs}
-                onChange={(e) => setForm({ ...form, latencyThresholdMs: e.target.value })}
+                onChange={(e) => update("latencyThresholdMs", e.target.value)}
+                aria-invalid={Boolean(fieldErrors.latencyThresholdMs) || undefined}
                 placeholder="e.g. 1500"
               />
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Failures to open incident" htmlFor="m-fail">
+              <Field label="Failures to open incident" htmlFor="m-fail" error={fieldErrors.failureThreshold}>
                 <Input
                   id="m-fail"
                   type="number"
                   min={1}
                   max={10}
                   value={form.failureThreshold}
-                  onChange={(e) => setForm({ ...form, failureThreshold: Number(e.target.value) })}
+                  onChange={(e) => update("failureThreshold", Number(e.target.value))}
+                  aria-invalid={Boolean(fieldErrors.failureThreshold) || undefined}
                 />
               </Field>
-              <Field label="Successes to resolve" htmlFor="m-recover">
+              <Field label="Successes to resolve" htmlFor="m-recover" error={fieldErrors.recoveryThreshold}>
                 <Input
                   id="m-recover"
                   type="number"
                   min={1}
                   max={10}
                   value={form.recoveryThreshold}
-                  onChange={(e) => setForm({ ...form, recoveryThreshold: Number(e.target.value) })}
+                  onChange={(e) => update("recoveryThreshold", Number(e.target.value))}
+                  aria-invalid={Boolean(fieldErrors.recoveryThreshold) || undefined}
                 />
               </Field>
             </div>
@@ -273,14 +315,15 @@ export function MonitorFormDialog({
             </div>
 
             {form.sslMonitoringEnabled ? (
-              <Field label="Certificate expiry alert (days)" htmlFor="m-ssl">
+              <Field label="Certificate expiry alert (days)" htmlFor="m-ssl" error={fieldErrors.sslExpiryThresholdDays}>
                 <Input
                   id="m-ssl"
                   type="number"
                   min={1}
                   max={365}
                   value={form.sslExpiryThresholdDays}
-                  onChange={(e) => setForm({ ...form, sslExpiryThresholdDays: Number(e.target.value) })}
+                  onChange={(e) => update("sslExpiryThresholdDays", Number(e.target.value))}
+                  aria-invalid={Boolean(fieldErrors.sslExpiryThresholdDays) || undefined}
                 />
               </Field>
             ) : null}

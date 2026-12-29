@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, Input } from "@/components/ui/field";
 import { ApiError } from "@/lib/api";
+import { validateAuthForm } from "@/lib/validation";
 import { useSession } from "@/providers/session-provider";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
@@ -15,14 +16,32 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; password?: string }>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const isRegister = mode === "register";
 
+  function clearField(key: "name" | "email" | "password") {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+
+    const errors = validateAuthForm({ mode, name, email, password });
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+    setFieldErrors({});
+
     setSubmitting(true);
     try {
       if (isRegister) await register(name, email, password);
@@ -54,7 +73,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {isRegister ? (
-        <Field label="Name" htmlFor="name">
+        <Field label="Name" htmlFor="name" error={fieldErrors.name}>
           <Input
             id="name"
             name="name"
@@ -62,13 +81,17 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             required
             maxLength={120}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              clearField("name");
+            }}
+            aria-invalid={Boolean(fieldErrors.name) || undefined}
             placeholder="Ada Lovelace"
           />
         </Field>
       ) : null}
 
-      <Field label="Email" htmlFor="email">
+      <Field label="Email" htmlFor="email" error={fieldErrors.email}>
         <Input
           id="email"
           name="email"
@@ -76,7 +99,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           autoComplete="email"
           required
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            clearField("email");
+          }}
+          aria-invalid={Boolean(fieldErrors.email) || undefined}
           placeholder="you@example.com"
         />
       </Field>
@@ -85,6 +112,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         label="Password"
         htmlFor="password"
         hint={isRegister ? "min 8 characters" : undefined}
+        error={fieldErrors.password}
       >
         <Input
           id="password"
@@ -94,7 +122,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           required
           minLength={isRegister ? 8 : undefined}
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            clearField("password");
+          }}
+          aria-invalid={Boolean(fieldErrors.password) || undefined}
           placeholder="••••••••"
         />
       </Field>

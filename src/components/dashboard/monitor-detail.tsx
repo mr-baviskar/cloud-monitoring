@@ -43,6 +43,7 @@ import {
   formatPercent,
   formatRelative,
 } from "@/lib/utils";
+import { validateMaintenanceForm } from "@/lib/validation";
 import { useApiData } from "@/hooks/useApiData";
 
 interface MaintenanceWindow {
@@ -678,12 +679,21 @@ function MaintenanceSection({
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [description, setDescription] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{ start?: string; end?: string; description?: string }>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+
+    const errors = validateMaintenanceForm({ start, end, description });
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+    setFieldErrors({});
+
     setSaving(true);
     try {
       await api.post(`/api/monitors/${monitorId}/maintenance`, {
@@ -735,30 +745,42 @@ function MaintenanceSection({
         )}
 
         <form onSubmit={onSubmit} className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
-          <Field label="Start" htmlFor="mw-start">
+          <Field label="Start" htmlFor="mw-start" error={fieldErrors.start}>
             <Input
               id="mw-start"
               type="datetime-local"
               required
               value={start}
-              onChange={(e) => setStart(e.target.value)}
+              onChange={(e) => {
+                setStart(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, start: undefined }));
+              }}
+              aria-invalid={Boolean(fieldErrors.start) || undefined}
             />
           </Field>
-          <Field label="End" htmlFor="mw-end">
+          <Field label="End" htmlFor="mw-end" error={fieldErrors.end}>
             <Input
               id="mw-end"
               type="datetime-local"
               required
               value={end}
-              onChange={(e) => setEnd(e.target.value)}
+              onChange={(e) => {
+                setEnd(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, end: undefined }));
+              }}
+              aria-invalid={Boolean(fieldErrors.end) || undefined}
             />
           </Field>
-          <Field label="Description" htmlFor="mw-desc" className="sm:col-span-2">
+          <Field label="Description" htmlFor="mw-desc" className="sm:col-span-2" error={fieldErrors.description}>
             <Textarea
               id="mw-desc"
               maxLength={200}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, description: undefined }));
+              }}
+              aria-invalid={Boolean(fieldErrors.description) || undefined}
               placeholder="Planned database migration"
             />
           </Field>
