@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { MonitorFormDialog } from "@/components/dashboard/monitor-form-dialog";
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import { StatusPill } from "@/components/status/status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
@@ -112,37 +113,51 @@ export function Overview() {
 
         <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           {analytics.loading && !overview ? (
-            Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[92px]" />)
+            Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[112px]" />)
           ) : overview ? (
             <>
               <Stat
                 label="Monitors"
-                value={String(overview.total)}
+                value={<AnimatedNumber value={overview.total} format={(n) => String(Math.round(n))} />}
                 icon={<Activity className="size-3.5" />}
                 hint={`${overview.operational} operational`}
                 tone="success"
               />
               <Stat
                 label="Down"
-                value={String(overview.down)}
+                value={<AnimatedNumber value={overview.down} format={(n) => String(Math.round(n))} />}
                 icon={<AlertTriangle className="size-3.5" />}
                 tone={overview.down > 0 ? "danger" : "neutral"}
                 hint={overview.down > 0 ? "attention" : "all clear"}
               />
               <Stat
                 label="Active incidents"
-                value={String(overview.activeIncidents)}
+                value={
+                  <AnimatedNumber value={overview.activeIncidents} format={(n) => String(Math.round(n))} />
+                }
                 icon={<Gauge className="size-3.5" />}
                 tone={overview.activeIncidents > 0 ? "danger" : "neutral"}
               />
               <Stat
                 label="Avg response"
-                value={overview.avgResponseMs === null ? "—" : formatMs(overview.avgResponseMs)}
+                value={
+                  overview.avgResponseMs === null ? (
+                    "—"
+                  ) : (
+                    <AnimatedNumber value={overview.avgResponseMs} format={(n) => formatMs(n)} />
+                  )
+                }
                 icon={<Clock className="size-3.5" />}
               />
               <Stat
                 label="Uptime 24h"
-                value={overview.uptimeRatio === null ? "—" : formatPercent(overview.uptimeRatio)}
+                value={
+                  overview.uptimeRatio === null ? (
+                    "—"
+                  ) : (
+                    <AnimatedNumber value={overview.uptimeRatio} format={(n) => formatPercent(n)} />
+                  )
+                }
                 icon={<Activity className="size-3.5" />}
                 hint={overview.uptimeRatio === null ? "no data" : undefined}
                 tone={

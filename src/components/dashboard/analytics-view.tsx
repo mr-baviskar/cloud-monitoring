@@ -4,6 +4,7 @@ import { Activity, BarChart3, Clock, Gauge, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { StatusPill } from "@/components/status/status-pill";
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { InteractiveChart } from "@/components/ui/chart";
@@ -76,7 +77,7 @@ export function AnalyticsView() {
       ) : analytics.loading && !data ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-[92px]" />
+            <Skeleton key={i} className="h-[112px]" />
           ))}
         </div>
       ) : data ? (
@@ -84,13 +85,25 @@ export function AnalyticsView() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat
               label="Avg response"
-              value={data.latency.avg === null ? "—" : formatMs(data.latency.avg)}
+              value={
+                data.latency.avg === null ? (
+                  "—"
+                ) : (
+                  <AnimatedNumber value={data.latency.avg} format={(n) => formatMs(n)} />
+                )
+              }
               icon={<Clock className="size-3.5" />}
               hint={`${data.latency.samples} samples`}
             />
             <Stat
               label="Uptime"
-              value={data.overview.uptimeRatio === null ? "—" : formatPercent(data.overview.uptimeRatio)}
+              value={
+                data.overview.uptimeRatio === null ? (
+                  "—"
+                ) : (
+                  <AnimatedNumber value={data.overview.uptimeRatio} format={(n) => formatPercent(n)} />
+                )
+              }
               icon={<Activity className="size-3.5" />}
               tone={
                 data.overview.uptimeRatio === null
@@ -104,14 +117,24 @@ export function AnalyticsView() {
             />
             <Stat
               label="Checks"
-              value={String(data.distribution.up + data.distribution.degraded + data.distribution.down)}
+              value={
+                <AnimatedNumber
+                  value={data.distribution.up + data.distribution.degraded + data.distribution.down}
+                  format={(n) => String(Math.round(n))}
+                />
+              }
               icon={<Gauge className="size-3.5" />}
               hint={`${data.distribution.down} failed`}
               tone={data.distribution.down > 0 ? "warning" : "neutral"}
             />
             <Stat
               label="Incidents"
-              value={String(data.overview.activeIncidents + data.overview.resolvedIncidents)}
+              value={
+                <AnimatedNumber
+                  value={data.overview.activeIncidents + data.overview.resolvedIncidents}
+                  format={(n) => String(Math.round(n))}
+                />
+              }
               icon={<BarChart3 className="size-3.5" />}
               hint={`${data.overview.activeIncidents} active`}
               tone={data.overview.activeIncidents > 0 ? "danger" : "neutral"}
