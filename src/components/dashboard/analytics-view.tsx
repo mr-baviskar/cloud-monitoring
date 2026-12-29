@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { StatusPill } from "@/components/status/status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { InteractiveChart } from "@/components/ui/chart";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Segmented } from "@/components/ui/segmented";
 import { Stat } from "@/components/ui/stat";
@@ -130,6 +131,7 @@ export function AnalyticsView() {
                 renderValue={(v) => formatMs(v)}
                 emptyLabel="No monitoring data available yet."
                 color="var(--accent)"
+                label="Average response time over the selected range"
               />
             </CardBody>
           </Card>
@@ -147,6 +149,7 @@ export function AnalyticsView() {
                   emptyLabel="No monitoring data available yet."
                   color="var(--success)"
                   max={1}
+                  label="Uptime ratio per bucket over the selected range"
                 />
               </CardBody>
             </Card>
@@ -280,40 +283,34 @@ function BucketChart({
   emptyLabel,
   color,
   max,
+  label,
 }: {
   series: { t: number; v: number | null }[];
   renderValue: (value: number) => string;
   emptyLabel: string;
   color: string;
   max?: number;
+  label?: string;
 }) {
   const points = series.filter((p) => p.v !== null) as { t: number; v: number }[];
   if (series.length === 0 || points.length === 0) {
     return <p className="py-8 text-center text-xs text-muted-foreground">{emptyLabel}</p>;
   }
 
-  const top = max ?? Math.max(...points.map((p) => p.v), 0.0001);
   const peak = points.reduce((best, p) => (p.v > best.v ? p : best), points[0]);
 
   return (
     <div className="space-y-2">
-      <div className="flex h-28 items-end gap-[2px]">
-        {series.map((point, index) => {
-          const height = point.v === null ? 0 : Math.max(2, (point.v / top) * 100);
-          return (
-            <div
-              key={index}
-              className="flex-1 rounded-sm"
-              style={{
-                height: `${height}%`,
-                background: point.v === null ? "var(--muted)" : color,
-                opacity: point.v === null ? 0.25 : 0.75,
-              }}
-              title={point.v === null ? "no data" : renderValue(point.v)}
-            />
-          );
-        })}
-      </div>
+      <InteractiveChart
+        series={series}
+        renderValue={renderValue}
+        color={color}
+        max={max}
+        min={max === 1 ? 0 : undefined}
+        height={128}
+        emptyLabel={emptyLabel}
+        aria-label={label}
+      />
       <div className="flex items-center justify-between font-mono text-[0.62rem] text-muted-foreground">
         <span>{fmtAxis(points[0].t)}</span>
         <span>peak {renderValue(peak.v)}</span>

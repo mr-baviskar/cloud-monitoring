@@ -4,6 +4,7 @@ import { Github, LayoutDashboard, LogIn, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 
+import { MobileNav } from "@/components/shell/mobile-nav";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -89,12 +90,14 @@ export function TopBar() {
           <Switch
             checked={live}
             onCheckedChange={setLive}
-            label={<span className="hidden sm:inline">live</span>}
+            label={<span className="hidden md:inline">live</span>}
           />
           <span className="hidden h-5 w-px bg-border sm:block" />
-          <ThemeToggle />
+          <div className="hidden sm:block">
+            <ThemeToggle />
+          </div>
           <Tooltip label="View source on GitHub">
-            <a href={REPO_URL} target="_blank" rel="noreferrer">
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="hidden sm:inline-flex">
               <Button variant="ghost" size="icon-sm" aria-label="View source on GitHub">
                 <Github />
               </Button>
@@ -121,6 +124,7 @@ export function TopBar() {
               Track
             </Button>
           </Link>
+          <MobileNav />
         </div>
       </div>
     </header>

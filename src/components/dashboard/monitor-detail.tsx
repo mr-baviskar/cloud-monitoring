@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Field, FormMessage, Input, Textarea } from "@/components/ui/field";
-import { Sparkline } from "@/components/ui/sparkline";
+import { InteractiveChart } from "@/components/ui/chart";
 import {
   api,
   ApiError,
@@ -278,7 +278,13 @@ export function MonitorDetail({ monitorId }: { monitorId: string }) {
                 No monitoring data available yet.
               </p>
             ) : (
-              <Sparkline points={series} className="h-28" aria-label="Response time trend" />
+              <InteractiveChart
+                series={series}
+                renderValue={(v) => formatMs(v)}
+                color="var(--accent)"
+                height={140}
+                aria-label="Response time trend"
+              />
             )}
           </CardBody>
         </Card>
@@ -331,42 +337,67 @@ export function MonitorDetail({ monitorId }: { monitorId: string }) {
               or press “Check now”.
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border font-mono text-[0.62rem] uppercase tracking-wider text-muted-foreground">
-                    <th className="px-4 py-2 font-medium">Time</th>
-                    <th className="px-4 py-2 font-medium">Status</th>
-                    <th className="px-4 py-2 font-medium">Code</th>
-                    <th className="px-4 py-2 font-medium">Latency</th>
-                    <th className="px-4 py-2 font-medium">Size</th>
-                    <th className="px-4 py-2 font-medium">Detail</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {checkList.map((check) => (
-                    <tr key={check.id}>
-                      <td className="whitespace-nowrap px-4 py-2 font-mono text-muted-foreground">
+            <>
+              <ul className="divide-y divide-border sm:hidden">
+                {checkList.map((check) => (
+                  <li key={check.id} className="space-y-1.5 px-4 py-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <StatusPill status={check.status} compact />
+                      <span className="font-mono text-[0.68rem] text-muted-foreground">
                         {formatDateTime(new Date(check.checkedAt).getTime())}
-                      </td>
-                      <td className="px-4 py-2">
-                        <StatusPill status={check.status} compact />
-                      </td>
-                      <td className="px-4 py-2 font-mono">{check.statusCode ?? "—"}</td>
-                      <td className="px-4 py-2 font-mono">
-                        {check.latencyMs === null ? "—" : formatMs(check.latencyMs)}
-                      </td>
-                      <td className="px-4 py-2 font-mono">{formatBytes(check.responseSize)}</td>
-                      <td className="px-4 py-2 text-muted-foreground">
-                        {check.errorMessage ?? (check.finalUrl && check.finalUrl !== monitor.targetUrl
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[0.68rem] text-muted-foreground">
+                      <span>code {check.statusCode ?? "—"}</span>
+                      <span>{check.latencyMs === null ? "—" : formatMs(check.latencyMs)}</span>
+                      <span>{formatBytes(check.responseSize)}</span>
+                    </div>
+                    <p className="truncate text-[0.68rem] text-muted-foreground">
+                      {check.errorMessage ??
+                        (check.finalUrl && check.finalUrl !== monitor.targetUrl
                           ? `→ ${check.finalUrl}`
                           : "OK")}
-                      </td>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full min-w-[640px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border font-mono text-[0.62rem] uppercase tracking-wider text-muted-foreground">
+                      <th className="px-4 py-2 font-medium">Time</th>
+                      <th className="px-4 py-2 font-medium">Status</th>
+                      <th className="px-4 py-2 font-medium">Code</th>
+                      <th className="px-4 py-2 font-medium">Latency</th>
+                      <th className="px-4 py-2 font-medium">Size</th>
+                      <th className="px-4 py-2 font-medium">Detail</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {checkList.map((check) => (
+                      <tr key={check.id}>
+                        <td className="whitespace-nowrap px-4 py-2 font-mono text-muted-foreground">
+                          {formatDateTime(new Date(check.checkedAt).getTime())}
+                        </td>
+                        <td className="px-4 py-2">
+                          <StatusPill status={check.status} compact />
+                        </td>
+                        <td className="px-4 py-2 font-mono">{check.statusCode ?? "—"}</td>
+                        <td className="px-4 py-2 font-mono">
+                          {check.latencyMs === null ? "—" : formatMs(check.latencyMs)}
+                        </td>
+                        <td className="px-4 py-2 font-mono">{formatBytes(check.responseSize)}</td>
+                        <td className="px-4 py-2 text-muted-foreground">
+                          {check.errorMessage ?? (check.finalUrl && check.finalUrl !== monitor.targetUrl
+                            ? `→ ${check.finalUrl}`
+                            : "OK")}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </CardBody>
       </Card>

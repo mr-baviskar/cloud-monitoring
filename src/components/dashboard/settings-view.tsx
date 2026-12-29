@@ -133,38 +133,57 @@ export function SettingsView() {
               No delivery attempts recorded yet.
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border font-mono text-[0.62rem] uppercase tracking-wider text-muted-foreground">
-                    <th className="px-4 py-2 font-medium">Time</th>
-                    <th className="px-4 py-2 font-medium">Event</th>
-                    <th className="px-4 py-2 font-medium">Channel</th>
-                    <th className="px-4 py-2 font-medium">Status</th>
-                    <th className="px-4 py-2 font-medium">Detail</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {deliveries.map((delivery) => (
-                    <tr key={delivery.id}>
-                      <td className="whitespace-nowrap px-4 py-2 font-mono text-muted-foreground">
-                        {formatDateTime(new Date(delivery.attemptedAt).getTime())}
-                      </td>
-                      <td className="px-4 py-2 font-mono">{delivery.eventType}</td>
-                      <td className="px-4 py-2 font-mono text-muted-foreground">
-                        {channels.find((c) => c.id === delivery.channelId)?.label ?? "deleted channel"}
-                      </td>
-                      <td className="px-4 py-2">
-                        <DeliveryBadge status={delivery.deliveryStatus} />
-                      </td>
-                      <td className="px-4 py-2 text-muted-foreground">
-                        {delivery.errorMessage ?? "—"}
-                      </td>
+            <>
+              <ul className="divide-y divide-border sm:hidden">
+                {deliveries.map((delivery) => (
+                  <li key={delivery.id} className="space-y-1.5 px-4 py-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-mono text-[0.68rem] text-foreground">{delivery.eventType}</span>
+                      <DeliveryBadge status={delivery.deliveryStatus} />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.66rem] text-muted-foreground">
+                      <span>{formatDateTime(new Date(delivery.attemptedAt).getTime())}</span>
+                      <span>{channels.find((c) => c.id === delivery.channelId)?.label ?? "deleted channel"}</span>
+                    </div>
+                    {delivery.errorMessage ? (
+                      <p className="truncate text-[0.66rem] text-muted-foreground">{delivery.errorMessage}</p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full min-w-[680px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border font-mono text-[0.62rem] uppercase tracking-wider text-muted-foreground">
+                      <th className="px-4 py-2 font-medium">Time</th>
+                      <th className="px-4 py-2 font-medium">Event</th>
+                      <th className="px-4 py-2 font-medium">Channel</th>
+                      <th className="px-4 py-2 font-medium">Status</th>
+                      <th className="px-4 py-2 font-medium">Detail</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {deliveries.map((delivery) => (
+                      <tr key={delivery.id}>
+                        <td className="whitespace-nowrap px-4 py-2 font-mono text-muted-foreground">
+                          {formatDateTime(new Date(delivery.attemptedAt).getTime())}
+                        </td>
+                        <td className="px-4 py-2 font-mono">{delivery.eventType}</td>
+                        <td className="px-4 py-2 font-mono text-muted-foreground">
+                          {channels.find((c) => c.id === delivery.channelId)?.label ?? "deleted channel"}
+                        </td>
+                        <td className="px-4 py-2">
+                          <DeliveryBadge status={delivery.deliveryStatus} />
+                        </td>
+                        <td className="px-4 py-2 text-muted-foreground">
+                          {delivery.errorMessage ?? "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </CardBody>
       </Card>

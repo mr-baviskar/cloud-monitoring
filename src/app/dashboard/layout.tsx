@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { DashboardNav } from "@/components/dashboard/dashboard-nav";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { getServerUser } from "@/server/auth/server-session";
 import { isDbConfigured } from "@/server/db/client";
@@ -35,10 +35,5 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const user = await getServerUser();
   if (!user) redirect("/login");
 
-  return (
-    <div className="mx-auto max-w-6xl px-4 pb-24 pt-8 sm:px-6">
-      <DashboardNav />
-      <div className="mt-8">{children}</div>
-    </div>
-  );
+  return <DashboardShell>{children}</DashboardShell>;
 }
