@@ -1,0 +1,49 @@
+# syntax=docker/dockerfile:1
+
+# =============================================================================
+# Sentinel — worker-only image.
+#
+# The main `Dockerfile` is multi-stage (deps → builder → worker → web) and its
+# final stage is `web`. Render (and some other Docker PaaS) cannot select a
+# build *target*, so this file builds straight to the worker stage. It is kept
+# intentionally identical to the `worker` stage in `Dockerfile` so the two stay
+# interchangeable.
+#
+#   docker build -f Dockerfile.worker -t sentinel-worker .
+#
+# Runs:  `node --import tsx worker/index.ts` (long-running monitor worker),
+#        and can also apply migrations with `npm run migrate`.
+# =============================================================================
+
+########## Stage 1: dependencies ##########
+# Installs BOTH dependencies and devDependencies (tsx, drizzle-kit, typescript).
+FROM node:22-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+
+########## Stage 2: worker (final) ##########
+# Needs the full node_modules (tsx + drizzle-orm) plus the tsconfig (for the
+# `@/*` path alias), src, worker, scripts and the drizzle migrations folder.
+FROM node:22-alpine AS worker
+WORKDIR /app
+ENV NODE_ENV=production \
+    WORKER_METRICS_PORT=9464
+
+RUN addgroup -g 1001 -S nodejs && adduser -S sentinel -u 1001
+
+COPY --from=deps --chown=sentinel:nodejs /app/node_modules ./node_modules
+COPY --chown=sentinel:nodejs package.json package-lock.json ./
+COPY --chown=sentinel:nodejs tsconfig.json drizzle.config.ts ./
+COPY --chown=sentinel:nodejs src ./src
+COPY --chown=sentinel:nodejs worker ./worker
+COPY --chown=sentinel:nodejs scripts ./scripts
+COPY --chown=sentinel:nodejs drizzle ./drizzle
+
+USER sentinel
+EXPOSE 9464
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget -qO- http://127.0.0.1:9464/health >/dev/null 2>&1 || exit 1
+
+CMD ["node", "--import", "tsx", "worker/index.ts"]

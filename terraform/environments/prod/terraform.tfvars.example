@@ -1,0 +1,27 @@
+# Copy to terraform.tfvars and fill in real values.
+# NEVER commit terraform.tfvars — add it (plus *.tfstate and .terraform/) to .gitignore.
+# Supply the required secrets via TF_VAR_database_url / TF_VAR_session_secret.
+
+aws_region         = "us-east-1"
+project            = "sentinel"
+environment        = "prod"
+instance_type      = "t3.small"
+log_retention_days = 90
+
+# Container image the worker runs (ECR URI or registry/repo:tag).
+worker_image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/sentinel-worker:prod"
+# ECR registry host for `docker login` (leave "" for public registries).
+ecr_registry = "123456789012.dkr.ecr.us-east-1.amazonaws.com"
+
+# SSH disabled by default in prod.
+worker_ssh_cidr = ""
+key_name        = ""
+
+app_url       = "https://sentinel.example.com"
+worker_region = "us-east-1"
+
+# --- Required secrets (prefer TF_VAR_* environment variables) -----------------
+database_url   = "postgres://user:password@db.example.com:5432/sentinel"
+session_secret = "generate-with-openssl-rand-base64-32"
+encryption_key = ""
+metrics_token  = ""

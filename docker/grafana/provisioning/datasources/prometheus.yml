@@ -1,0 +1,12 @@
+apiVersion: 1
+
+# Provisioned the Prometheus datasource automatically so the bundled Sentinel
+# dashboard works out of the box. `uid` is referenced by the dashboard JSON.
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true

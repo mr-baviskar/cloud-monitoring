@@ -1,0 +1,29 @@
+# =============================================================================
+# Prometheus scrape configuration for Sentinel.
+# =============================================================================
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # The worker exposes GET /metrics on WORKER_METRICS_PORT (9464) and a
+  # GET /health liveness endpoint. It is reachable as `worker` on the compose
+  # network.
+  - job_name: sentinel-worker
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["worker:9464"]
+
+  # The Next.js web app exposes metrics at GET /api/metrics. When the
+  # `PROMETHEUS_METRICS_TOKEN` env var is set on the `web` service, that
+  # endpoint requires the header `Authorization: Bearer <token>`; when it is
+  # left unset the endpoint is open. Uncomment the job below and replace the
+  # placeholder with the same token value to scrape it.
+  #
+  # - job_name: sentinel-web
+  #   metrics_path: /api/metrics
+  #   static_configs:
+  #     - targets: ["web:3000"]
+  #   authorization:
+  #     type: Bearer
+  #     credentials: "<PROMETHEUS_METRICS_TOKEN>"
