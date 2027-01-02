@@ -127,10 +127,6 @@ export function assertWorkerEnv(): { databaseUrl: string } {
   const errors: string[] = [];
   const databaseUrl = env.databaseUrl;
   if (!databaseUrl) errors.push("DATABASE_URL");
-  if (!env.sessionSecret && !env.encryptionKey) {
-    // Not fatal for the worker, but channel secrets can't be decrypted without it.
-    errors.push("SESSION_SECRET or ENCRYPTION_KEY (needed to decrypt notification channel configs)");
-  }
   if (errors.length > 0) {
     throw new Error(
       `Worker cannot start — missing required configuration:\n  - ${errors.join(
