@@ -6,8 +6,8 @@ HTTP/HTTPS checks** from an **independent background worker**, stores every resu
 delivers **real alerts** to email, Discord and Slack. The dashboard reads **only real data** —
 there is no demo data, no simulated uptime and no decorative buttons.
 
-- **Live (frontend):** <https://clouviq.vercel.app/>
-- **Repository:** <https://github.com/mr-baviskar/cloud-monitoring>
+- **Live (frontend):** <https://sentinel.yashbaviskar.me/>
+- **Repository:** <https://github.com/mr-baviskar/sentinel>
 
 > **Honesty first.** Every number in the UI is computed from rows the worker actually wrote. When
 > there is no data, the UI says so. When an integration is not configured, it says
