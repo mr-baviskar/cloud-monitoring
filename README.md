@@ -187,7 +187,7 @@ independent worker, which is deployed separately.
 ## Screenshots
 
 Sentinel is a live application. Rather than commit stale or mock images, view the running product
-at **<https://clouviq.vercel.app/>**. (The dashboard requires `DATABASE_URL` + `SESSION_SECRET` to
+at **<https://sentinel.yashbaviskar.me/>**. (The dashboard requires `DATABASE_URL` + `SESSION_SECRET` to
 be configured on the deployment.)
 
 ---
